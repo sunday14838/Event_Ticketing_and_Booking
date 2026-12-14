@@ -92,6 +92,10 @@ $env:TICKET_TOKEN_SECRET = [Convert]::ToBase64String([Security.Cryptography.Rand
 npm start
 ```
 
+The server opens its homepage in your default browser after it starts. To
+disable this (for example, on a headless machine), set
+`$env:OPEN_BROWSER = "false"` before running `npm start`.
+
 See [.env.example](.env.example) for the required variable names and
 [docs/security-checklist.md](docs/security-checklist.md) for the security
 controls.
