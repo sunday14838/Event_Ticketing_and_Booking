@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -14,6 +15,32 @@ import { createCheckinService } from "./services/checkinService.js";
 import { systemClock } from "./lib/clock.js";
 import { startMaintenance } from "./jobs/maintenance.js";
 import { charge, refund } from "./lib/mockPaymentGateway.js";
+
+function openBrowser(url) {
+  let command;
+  let args;
+
+  if (process.platform === "win32") {
+    command = "cmd.exe";
+    args = ["/d", "/s", "/c", `start "" "${url}"`];
+  } else if (process.platform === "darwin") {
+    command = "open";
+    args = [url];
+  } else {
+    command = "xdg-open";
+    args = [url];
+  }
+
+  const browser = spawn(command, args, {
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true
+  });
+  browser.once("error", (error) => {
+    console.error(`Could not open browser: ${error.message}`);
+  });
+  browser.unref();
+}
 
 export function startServer(port = PORT) {
   const database = createConnection();
@@ -44,8 +71,17 @@ export function startServer(port = PORT) {
   });
   server.once("close", () => clearInterval(maintenanceTimer));
   server.once("close", () => database.close());
-  server.listen(port, () => {
-    console.log(`Event ticketing server listening on port ${port}`);
+  server.listen(port, "0.0.0.0", () => {
+    const address = server.address();
+    const listeningPort = typeof address === "object" && address
+      ? address.port
+      : port;
+    const url = `http://localhost:${listeningPort}`;
+    console.log(`Event ticketing server listening at ${url}`);
+
+    if (process.env.OPEN_BROWSER?.toLowerCase() !== "false") {
+      openBrowser(url);
+    }
   });
 
   return server;
